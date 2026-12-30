@@ -4,6 +4,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.widget.*;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.*;
 import static com.example.zepto.Ui.*;
@@ -12,7 +13,7 @@ import static android.view.ViewGroup.LayoutParams.*;
 final class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.Holder> {
     private final MainActivity app;
     private final Ui ui;
-    private final List<Product> products = new ArrayList<>();
+    private List<Product> products = Collections.emptyList();
     private final Runnable fresh;
 
     ProductAdapter(MainActivity app, Runnable fresh) {
@@ -22,11 +23,28 @@ final class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.Holder> {
     }
 
     void filter() {
-        products.clear();
+        List<Product> previous = products;
+        List<Product> next = new ArrayList<>();
         for (Product p : app.store.data.catalog) {
-            if (p.matches(app.category, app.query)) products.add(p);
+            if (p.matches(app.category, app.query)) next.add(p);
         }
-        notifyDataSetChanged();
+        // Position zero is the changing aisle banner or search heading.
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return previous.size() + 1; }
+            @Override public int getNewListSize() { return next.size() + 1; }
+
+            @Override public boolean areItemsTheSame(int before, int after) {
+                if (before == 0 || after == 0) return before == after;
+                return previous.get(before - 1).id.equals(next.get(after - 1).id);
+            }
+
+            @Override public boolean areContentsTheSame(int before, int after) {
+                // A live catalog update replaces the product objects, including any new prices.
+                return before != 0 && previous.get(before - 1) == next.get(after - 1);
+            }
+        });
+        products = next;
+        diff.dispatchUpdatesTo(this);
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
