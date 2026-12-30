@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zest · Grocery delivery demo</title>
+<meta name="theme-color" content="#6428d4">
+<meta name="description" content="Shop the Zest grocery demo, try per-item order tracking or download the Java Android app.">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+<link rel="preload" href="assets/montserrat_black.ttf" as="font" crossorigin>
+<link rel="preload" href="assets/market.png" as="image">
+</head>
+<body>
+<header><div class="wrap top">
+<button class="logo" onclick="home()" aria-label="Zest home">zest</button>
+<button id="location" class="plain" onclick="addresses()"><i data-i="pin"></i><span id="where">Set address</span><i data-i="down"></i></button>
+<label class="search"><i data-i="search"></i><input id="query" type="search" aria-label="Search the store" placeholder="Search for groceries…"></label>
+<button class="plain" aria-label="My orders" onclick="orders()"><i data-i="box"></i><span>My orders</span></button>
+<button class="primary" id="basket" aria-label="Cart" onclick="cart()"><i data-i="bag"></i><span>Cart</span><b id="counter">0</b></button>
+</div></header>
+<main class="wrap">
+<section id="hero">
+<div class="pitch">
+<div class="badge"><i data-i="bolt"></i> GROCERY DELIVERY DEMO</div>
+<h1>Fresh groceries,<br><em>in a flash.</em></h1>
+<a class="primary" href="Zest-Demo-debug.apk" download><i data-i="download"></i>Get Android app</a>
+</div>
+<div class="sun"></div><img class="market" src="assets/market.png" alt="Fresh fruit, greens, bread and milk in a grocery bag" fetchpriority="high">
+<svg class="stars" viewBox="0 0 64 64" aria-hidden="true"><path d="M25 6Q26 27 45 29Q26 31 25 53Q22 31 4 29Q22 26 25 6M50 1Q51 12 61 13Q51 14 50 26Q49 14 39 13Q49 12 50 1"/></svg>
+</section>
+<nav id="filters" aria-label="Product categories"></nav>
+<div class="section"><h2 id="heading">Everyday essentials</h2><label class="sort"><i data-i="sort"></i><span id="sorting">Sort by</span><select id="sort" aria-label="Sort by"><option value="">Featured</option><option value="low">Price, low first</option><option value="high">Price, high first</option><option value="deal">Biggest discount</option></select></label></div>
+<div id="products" aria-live="polite">Loading groceries…</div>
+<footer><span>Demo store · No payments or deliveries</span><a href="https://github.com/Tanush2710/Zepto-clone-using-JAVA" rel="noopener" target="_blank">View on GitHub</a></footer>
+</main>
+<dialog id="panel" aria-labelledby="dialog-title"></dialog><div id="notice" role="status"></div>
+<script src="app.js"></script>
+</body></html>
