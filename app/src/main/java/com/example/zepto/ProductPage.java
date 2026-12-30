@@ -1,131 +1,162 @@
 package com.example.zepto;
 
-import android.annotation.SuppressLint;
-import android.content.Intent;
-import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.MenuItem;
-import android.view.View;
-import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.Toast;
+import android.text.*;
+import android.view.*;
+import android.view.inputmethod.EditorInfo;
+import android.widget.*;
+import androidx.recyclerview.widget.*;
+import java.util.*;
+import static com.example.zepto.Ui.*;
+import static android.view.ViewGroup.LayoutParams.*;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
-import androidx.recyclerview.widget.GridLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+final class ProductPage {
+    private final MainActivity app;
+    private final Ui ui;
+    private final CartManager data;
+    private ProductAdapter adapter;
+    private GridLayoutManager layout;
+    private LinearLayout filters;
+    private TextView location, mode;
+    private EditText search;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.navigation.NavigationView;
-
-import java.util.ArrayList;
-import java.util.List;
-
-public class ProductPage extends AppCompatActivity {
-
-    private EditText searchBar;
-    private ImageView profileIcon;
-
-    private RecyclerView recyclerView;
-    private ProductAdapter productAdapter;
-    private List<Product> productList;
-    private List<Product> filteredList;
-
-    @SuppressLint("MissingInflatedId")
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState); // Explicit call to super
-        setContentView(R.layout.activity_product_page);
-
-
-        recyclerView = findViewById(R.id.recyclerview);
-        searchBar = findViewById(R.id.search_bar);
-        BottomNavigationView bottomNavigationView = findViewById(R.id.bottom_navigation);
-
-        recyclerView.setLayoutManager(new GridLayoutManager(this, 3));
-
-
-
-        productList = new ArrayList<>();
-        productList.add(new Product("Fortune Sunflower", R.drawable.fortune, "₹156", "MRP ₹190", "1 l"));
-        productList.add(new Product("Amul taaza Milk(Pouch)", R.drawable.amul_milk, "₹28", "MRP ₹30", "500ml"));
-        productList.add(new Product("Onion", R.drawable.onion, "₹83", "MRP ₹111", "1 kg"));
-        productList.add(new Product("Coconut", R.drawable.coconut, "₹89", "MRP ₹119", "1 "));
-        productList.add(new Product("Amul Butter", R.drawable.amul_butter, "₹60", "MRP ₹90", "50 gm"));
-        productList.add(new Product("Coriander", R.drawable.corianderc, "₹18", "MRP ₹24", "1 "));
-
-
-        filteredList = new ArrayList<>(productList);
-        productAdapter = new ProductAdapter(this, filteredList);
-        recyclerView.setAdapter(productAdapter);
-
-
-        searchBar.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                filterProducts(s.toString());
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {}
-        });
-
-
-        bottomNavigationView.setOnNavigationItemSelectedListener(new BottomNavigationView.OnNavigationItemSelectedListener() {
-            @Override
-            public boolean onNavigationItemSelected(@NonNull MenuItem item) {
-                int itemId = item.getItemId();
-
-                if (itemId == R.id.nav_back) {
-                    startActivity(new Intent(ProductPage.this, ProductPage.class));
-                    return true;
-                } else if (itemId == R.id.nav_categories) {
-                    startActivity(new Intent(ProductPage.this, CategoryActivity.class));
-                    return true;
-                } else if (itemId == R.id.nav_apparel) {
-                    startActivity(new Intent(ProductPage.this, Apparel.class));
-                    return true;
-                } else if (itemId == R.id.nav_cart) {
-                    startActivity(new Intent(ProductPage.this, CartActivity.class));
-                    return true;
-                }
-                return false;
-            }
-        });
-
-
-        profileIcon = findViewById(R.id.profile);
-
-        profileIcon.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ProductPage.this, SettingsActivity.class);
-                startActivity(intent);
-            }
-        });
-
+    ProductPage(MainActivity app) {
+        this.app = app;
+        ui = app.ui;
+        data = app.store.data;
     }
 
-    private void filterProducts(String query) {
-        filteredList.clear();
-        if (query.isEmpty()) {
-            filteredList.addAll(productList);
-        } else {
-            for (Product product : productList) {
-                if (product.getName().toLowerCase().contains(query.toLowerCase())) {
-                    filteredList.add(product);
-                }
+    View build(int position) {
+        LinearLayout page = ui.column();
+        LinearLayout top = ui.column();
+        ui.pad(top, 16, 8);
+        LinearLayout header = ui.row();
+        TextView logo = ui.title("zest", 34);
+        logo.setTextColor(PURPLE);
+        logo.setLetterSpacing(-0.075f);
+        ui.flex(header, logo);
+        mode = ui.text("", 12, PURPLE, true);
+        ui.pad(mode, 10, 6);
+        header.addView(mode);
+        ui.add(top, header, 0);
+        location = ui.text("", 14, INK, true);
+        location.setSingleLine();
+        location.setEllipsize(TextUtils.TruncateAt.END);
+        location.setMinHeight(ui.dp(44));
+        location.setGravity(Gravity.CENTER_VERTICAL);
+        location.setOnClickListener(v -> app.go(R.id.settings));
+        android.graphics.drawable.Drawable pin = androidx.core.content.ContextCompat.getDrawable(app, R.drawable.pin).mutate();
+        pin.setTint(PURPLE);
+        pin.setBounds(0, 0, ui.dp(18), ui.dp(18));
+        location.setCompoundDrawables(pin, null, null, null);
+        location.setCompoundDrawablePadding(ui.dp(6));
+        ui.add(top, location, 0);
+
+        search = new EditText(app);
+        search.setSingleLine();
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        search.setHint(R.string.search_hint);
+        search.setText(app.query);
+        search.setTextSize(15);
+        search.setTextColor(INK);
+        search.setHintTextColor(MUTED);
+        ui.surface(search, WHITE, 16, true);
+        ui.pad(search, 14, 12);
+        android.graphics.drawable.Drawable lens = androidx.core.content.ContextCompat.getDrawable(app, R.drawable.baseline_search_24).mutate();
+        lens.setTint(MUTED);
+        search.setCompoundDrawablesWithIntrinsicBounds(lens, null, null, null);
+        search.setCompoundDrawablePadding(ui.dp(10));
+        ui.add(top, search, 2);
+        HorizontalScrollView rail = new HorizontalScrollView(app);
+        rail.setHorizontalScrollBarEnabled(false);
+        filters = ui.row();
+        rail.addView(filters);
+        ui.add(top, rail, 12);
+        ui.add(page, top, 0);
+
+        RecyclerView list = new RecyclerView(app);
+        list.setItemAnimator(null);
+        ui.pad(list, 11, 0);
+        list.setClipToPadding(false);
+        int spans = Math.max(2, app.getResources().getConfiguration().screenWidthDp / 180);
+        layout = new GridLayoutManager(app, spans);
+        layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override public int getSpanSize(int position) { return position == 0 ? spans : 1; }
+        });
+        list.setLayoutManager(layout);
+        adapter = new ProductAdapter(app, () -> {
+            app.category = "Fresh";
+            search.setText("");
+            refresh();
+        });
+        list.setAdapter(adapter);
+        page.addView(list, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable text) {
+                app.query = text.toString();
+                adapter.filter();
+                layout.scrollToPosition(0);
             }
+        });
+        refresh();
+        layout.scrollToPosition(position);
+        return page;
+    }
+
+    int position() { return Math.max(0, layout.findFirstVisibleItemPosition()); }
+
+    void refresh() {
+        boolean online = app.store.connected;
+        mode.setText(Store.DEMO ? "Demo store" : online ? "●  Live store" : "Offline · saved items");
+        mode.setTextColor(online ? GREEN : PURPLE);
+        mode.setBackground(ui.shape(online ? MINT : LIGHT, 20));
+        Address a = data.selected();
+        location.setText(a == null ? "Set delivery address  ›" : a.label + "  ·  " + a.street + ", " + a.city + "  ›");
+        filters.removeAllViews();
+        Set<String> categories = new LinkedHashSet<>();
+        categories.add("All");
+        for (Product p : data.catalog) categories.add(p.category);
+        if (!categories.contains(app.category)) app.category = "All";
+        for (String name : categories) {
+            boolean active = name.equals(app.category);
+            TextView chip = ui.button(name, active, () -> {
+                app.category = name;
+                refresh();
+                layout.scrollToPosition(0);
+            });
+            chip.setMinHeight(ui.dp(40));
+            chip.setTextSize(14);
+            ui.pad(chip, 16, 9);
+            ui.surface(chip, active ? PURPLE : WHITE, 32, !active);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+            lp.rightMargin = ui.dp(8);
+            filters.addView(chip, lp);
         }
-        productAdapter.notifyDataSetChanged();
+        adapter.filter();
     }
 
-
+    static void details(MainActivity app, LinearLayout page) {
+        Ui ui = app.ui;
+        for (Product p : app.store.data.catalog) {
+            if (!p.id.equals(app.detail)) continue;
+            LinearLayout panel = ui.card(page);
+            panel.addView(ui.photo(p), MATCH_PARENT, ui.dp(226));
+            ui.add(page, ui.title(p.name, 24), 20);
+            ui.add(page, ui.body(p.unit + "   ·   " + p.category), 6);
+            ui.add(page, ui.price(p), 12);
+            ui.add(page, ui.text("Save ₹" + (p.mrp - p.price) + " per item", 14, GREEN, true), 6);
+            ui.add(page, ui.text("About this product", 17, INK, true), 22);
+            ui.add(page, ui.body(p.description), 8);
+            LinearLayout actions = ui.row();
+            ui.flex(actions, ui.stepper(p, "Add to Cart", app::refresh));
+            if (app.store.data.quantity(p) > 0) {
+                actions.addView(new Space(app), ui.dp(10), 1);
+                ui.flex(actions, ui.button("View cart", false, () -> app.go(R.id.cart)));
+            }
+            app.action(actions);
+            return;
+        }
+        ui.add(page, ui.body("This product is no longer available."), 16);
+    }
 }

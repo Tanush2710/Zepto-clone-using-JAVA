@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Zepto" parent="Base.Zest">
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

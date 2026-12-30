@@ -1,114 +1,111 @@
 package com.example.zepto;
 
-import android.content.Context;
-import android.content.Intent;
-import android.graphics.Paint;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-
+import android.graphics.drawable.GradientDrawable;
+import android.view.*;
+import android.widget.*;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import java.util.*;
+import static com.example.zepto.Ui.*;
+import static android.view.ViewGroup.LayoutParams.*;
 
-import java.util.List;
+final class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.Holder> {
+    private final MainActivity app;
+    private final Ui ui;
+    private final List<Product> products = new ArrayList<>();
+    private final Runnable fresh;
 
-public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductViewHolder> {
-
-    private Context mContext;
-    private List<Product> mProductList;
-
-    public ProductAdapter(Context context, List<Product> productList) {
-        this.mContext = context;
-        this.mProductList = productList;
+    ProductAdapter(MainActivity app, Runnable fresh) {
+        this.app = app;
+        this.ui = app.ui;
+        this.fresh = fresh;
     }
 
-    @NonNull
-    @Override
-    public ProductViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-
-        View view = LayoutInflater.from(mContext).inflate(R.layout.product_item, parent, false);
-        return new ProductViewHolder(view);
-    }
-
-    @Override
-    public void onBindViewHolder(@NonNull ProductViewHolder holder, int position) {
-        Product product = mProductList.get(position);
-
-
-        holder.tvProductName.setText(product.getName());
-        holder.tvProductPrice.setText(product.getPrice());
-        holder.tvProductMrp.setText(product.getMrp());
-
-        holder.tvProductMrp.setPaintFlags(holder.tvProductMrp.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-        holder.tvQuantity.setText(product.getQuantity());
-        holder.imageView.setImageResource(product.getImageResId());
-
-        holder.btnAddToCart.setOnClickListener(v -> {
-            holder.btnAddToCart.setVisibility(View.GONE);
-            holder.cartContainer.setVisibility(View.VISIBLE);
-        });
-
-
-        holder.btnIncrease.setOnClickListener(v -> {
-            int count = Integer.parseInt(holder.tvItemCount.getText().toString());
-            count++;
-            holder.tvItemCount.setText(String.valueOf(count));
-        });
-
-
-        holder.btnDecrease.setOnClickListener(v -> {
-            int count = Integer.parseInt(holder.tvItemCount.getText().toString());
-            if (count > 1) {
-                count--;
-                holder.tvItemCount.setText(String.valueOf(count));
-            } else {
-
-                holder.cartContainer.setVisibility(View.GONE);
-                holder.btnAddToCart.setVisibility(View.VISIBLE);
-            }
-        });
-
-        holder.btnAddToCart.setOnClickListener(v -> {
-
-            CartManager.getInstance().addToCart(product);
-
-
-            holder.btnAddToCart.setVisibility(View.GONE);
-            holder.cartContainer.setVisibility(View.VISIBLE);
-        });
-
-
-    }
-
-
-    @Override
-    public int getItemCount() {
-        return mProductList.size();
-    }
-
-
-    public class ProductViewHolder extends RecyclerView.ViewHolder {
-        TextView tvProductName, tvProductPrice, tvProductMrp, tvQuantity, tvItemCount;
-        ImageView imageView;
-        Button btnAddToCart, btnIncrease, btnDecrease;
-        LinearLayout cartContainer;
-
-        public ProductViewHolder(@NonNull View itemView) {
-            super(itemView);
-            tvProductName = itemView.findViewById(R.id.product_name);
-            tvProductPrice = itemView.findViewById(R.id.product_price);
-            tvProductMrp = itemView.findViewById(R.id.product_mrp);
-            tvQuantity = itemView.findViewById(R.id.quantity);
-            imageView = itemView.findViewById(R.id.product_image);
-            btnAddToCart = itemView.findViewById(R.id.add_to_cart);
-            btnIncrease = itemView.findViewById(R.id.btn_increase);
-            btnDecrease = itemView.findViewById(R.id.btn_decrease);
-            tvItemCount = itemView.findViewById(R.id.item_count);
-            cartContainer = itemView.findViewById(R.id.cart_container);
+    void filter() {
+        products.clear();
+        for (Product p : app.store.data.catalog) {
+            if (p.matches(app.category, app.query)) products.add(p);
         }
+        notifyDataSetChanged();
+    }
+
+    static final class Holder extends RecyclerView.ViewHolder {
+        final LinearLayout panel;
+        Holder(LinearLayout panel) { super(panel); this.panel = panel; }
+    }
+
+    @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
+        LinearLayout panel = ui.column();
+        RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
+        int gap = ui.dp(5);
+        lp.setMargins(gap, gap, gap, gap);
+        panel.setLayoutParams(lp);
+        return new Holder(panel);
+    }
+
+    @Override public int getItemViewType(int position) { return position == 0 ? 0 : 1; }
+    @Override public int getItemCount() { return products.size() + 1; }
+
+    @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
+        LinearLayout panel = holder.panel;
+        panel.removeAllViews();
+        if (position == 0) {
+            header(panel);
+            return;
+        }
+        Product p = products.get(position - 1);
+        ui.surface(panel, WHITE, 20, true);
+        ui.pad(panel, 12, 12);
+        panel.setOnClickListener(v -> {
+            app.detail = p.id;
+            app.show();
+        });
+        FrameLayout image = new FrameLayout(app);
+        image.addView(ui.photo(p), MATCH_PARENT, MATCH_PARENT);
+        TextView discount = ui.text(p.discount() + "% OFF", 11, GREEN, true);
+        discount.setBackground(ui.shape(MINT, 8));
+        ui.pad(discount, 6, 4);
+        image.addView(discount, WRAP_CONTENT, WRAP_CONTENT);
+        panel.addView(image, MATCH_PARENT, ui.dp(112));
+        TextView name = ui.text(p.name, 16, INK, true);
+        name.setLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        ui.add(panel, name, 10);
+        ui.add(panel, ui.text(p.unit, 13, MUTED, false), 3);
+        ui.add(panel, ui.price(p), 8);
+        ui.add(panel, ui.stepper(p, "+  Add", () -> {
+            int index = holder.getBindingAdapterPosition();
+            if (index != RecyclerView.NO_POSITION) notifyItemChanged(index);
+        }), 10);
+    }
+
+    private void header(LinearLayout panel) {
+        boolean home = app.category.equals("All") && app.query.isEmpty();
+        if (home) {
+            LinearLayout banner = ui.row();
+            banner.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0xff301160, 0xff7436d8}));
+            ((GradientDrawable) banner.getBackground()).setCornerRadius(ui.dp(22));
+            banner.setClipToOutline(true);
+            banner.setOnClickListener(v -> fresh.run());
+            LinearLayout copy = ui.column();
+            copy.setPadding(ui.dp(18), ui.dp(18), 0, ui.dp(18));
+            ui.add(copy, ui.text("THE FRESH AISLE", 11, 0xffc6ff9c, true), 0);
+            TextView label = ui.title("Fresh picks", 23);
+            label.setTextColor(WHITE);
+            ui.add(copy, label, 5);
+            ui.add(copy, ui.text("Shop produce  →", 14, WHITE, true), 12);
+            ui.flex(banner, copy);
+            ImageView leaves = new ImageView(app);
+            leaves.setImageResource(R.drawable.corianderc);
+            leaves.setRotation(-12);
+            leaves.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            banner.addView(leaves, ui.dp(120), ui.dp(128));
+            ui.add(panel, banner, 0);
+        }
+        String title = products.isEmpty() ? "No products found" : home ? "Everyday favourites"
+                : app.query.isEmpty() ? app.category : "Search results";
+        ui.add(panel, ui.title(title, 20), home ? 17 : 4);
+        if (products.isEmpty()) ui.add(panel, ui.body("Try a different search or choose All."), 8);
     }
 }

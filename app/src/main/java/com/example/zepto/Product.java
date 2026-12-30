@@ -1,37 +1,19 @@
 package com.example.zepto;
 
-public class Product {
-    private String name;
-    private int imageResId;
-    private String price;
-    private String mrp;
-    private String quantity;
+import java.util.Locale;
 
-    public Product(String name,int imageResId,String price,String mrp,String quantity){
-        this.name=name;
-        this.imageResId=imageResId;
-        this.price=price;
-        this.mrp=mrp;
-        this.quantity=quantity;
+/** Product IDs are also the stable names of the bundled photos. Prices are whole INR. */
+public final class Product {
+    String id, name, category, unit, description;
+    int price, mrp;
+
+    int discount() {
+        return (mrp - price) * 100 / mrp;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public int getImageResId() {
-        return imageResId;
-    }
-
-    public String getPrice() {
-        return price;
-    }
-
-    public String getMrp() {
-        return mrp;
-    }
-
-    public String getQuantity() {
-        return quantity;
+    boolean matches(String filter, String query) {
+        return ("All".equals(filter) || category.equals(filter))
+                && (name + " " + category + " " + unit).toLowerCase(Locale.ROOT)
+                .contains(query.trim().toLowerCase(Locale.ROOT));
     }
 }

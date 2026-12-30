@@ -1,3 +1,8 @@
 <resources>
-    <string name="app_name">zepto</string>
+    <string name="app_name">Zest</string>
+    <string name="search_hint">Search milk, onions, snacks…</string>
+    <string name="shop">Shop</string>
+    <string name="cart">Cart</string>
+    <string name="orders">My Orders</string>
+    <string name="settings">Settings</string>
 </resources>
